@@ -4,7 +4,8 @@
   "description": "ゲーム理論を活用したプロジェクト実行可否 判定ダッシュボード",
   "private": true,
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "build": "node tools/build.js"
   },
   "engines": {
     "node": ">=18"

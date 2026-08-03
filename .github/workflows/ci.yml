@@ -1,0 +1,30 @@
+# push / Pull Request のたびにテストとビルドを自動実行する
+# ビルドで生成した単一 HTML は Actions の成果物としてダウンロードできる
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: テスト実行
+        run: npm test
+
+      - name: 単一HTMLのビルド
+        run: npm run build
+
+      - name: 配布用ファイルを成果物として保存
+        uses: actions/upload-artifact@v4
+        with:
+          name: hantei_dashboard
+          path: dist/hantei_dashboard.html
