@@ -1,0 +1,12 @@
+{
+  "name": "hantei-dashboard",
+  "version": "1.0.0",
+  "description": "ゲーム理論を活用したプロジェクト実行可否 判定ダッシュボード",
+  "private": true,
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
