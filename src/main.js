@@ -1,35 +1,7 @@
-const KIJUN = {
-  roiTokurei: 200,
-  roiGoukaku: 50,
-  sandouKou: 80,
-  sandouKahansuu: 50,
-  kikanJougen: 12,
-  scoreGoukaku: 70
-};
-
-const OMOMI = { roi: 0.4, sandou: 0.3, kikan: 0.15, kousuu: 0.15 };
-
-const HYOUJI = {
-  go: { moji: 'Go', iro: 's-go', tag: 'tag-go', bg: 'bg-go', hex: '#0fa47f' },
-  nogo: { moji: 'No-Go', iro: 's-nogo', tag: 'tag-nogo', bg: 'bg-nogo', hex: '#e0446a' },
-  hold: { moji: 'Review', iro: 's-hold', tag: 'tag-hold', bg: 'bg-hold', hex: '#dd8a12' }
-};
-
-const SERIFU = {
-  go: ['行けるぞ！さっそく動こう。', '数字も味方してる。進めよう！', 'good だね、旗を立てよう。'],
-  hold: ['うーん、もうひと押し欲しいな。', '条件が惜しい。詰めてみよう。', '判断が割れてる。要相談だね。'],
-  nogo: ['今回は見送ろう。', 'ちょっと厳しいかも…。', '条件を練り直そうか。']
-};
-
-const BUNKI = [
-  { no: 1, jouken: '管理者全員が賛同している', kekka: 'go' },
-  { no: 2, jouken: `ROI が ${KIJUN.roiTokurei}% 以上`, kekka: 'go' },
-  { no: 3, jouken: `賛同率が ${KIJUN.sandouKahansuu}% 未満`, kekka: 'nogo' },
-  { no: 4, jouken: 'ROI がマイナス', kekka: 'nogo' },
-  { no: 5, jouken: `賛同率 ${KIJUN.sandouKou}%以上 かつ ROI ${KIJUN.roiGoukaku}%以上 かつ 期間 ${KIJUN.kikanJougen}ヶ月以内`, kekka: 'go' },
-  { no: 6, jouken: `総合スコアが ${KIJUN.scoreGoukaku} 以上`, kekka: 'go' },
-  { no: 7, jouken: '上記いずれにも該当しない', kekka: 'hold' }
-];
+/*
+ * 画面制御。入力の読み取り・計算結果の描画・イベント登録を担当する。
+ * 判定ロジックは engine.js(HanteiEngine)に分離しており、このファイルは DOM 操作のみを行う。
+ */
 
 const nyuuryoku = {
   toushi: document.getElementById('in-toushi'),
@@ -40,6 +12,7 @@ const nyuuryoku = {
   sandou: document.getElementById('in-sandou')
 };
 
+/* 入力欄から値を読み取る。負数や空欄は 0 に丸め、賛同者数が総数を超えた場合は補正して知らせる */
 function yomitori() {
   const seisuu = (elm) => Math.max(parseFloat(elm.value) || 0, 0);
 
@@ -60,131 +33,12 @@ function yomitori() {
   return { toushi, mikomi, kikan, kousuu, sousuu, sandou };
 }
 
-function shikiiEngine(d) {
-  const rieki = d.mikomi - d.toushi;
-  const roi = d.toushi > 0 ? (rieki / d.toushi) * 100 : 0;
-  const sandouRitsu = d.sousuu > 0 ? (d.sandou / d.sousuu) * 100 : 0;
-
-  const tenRoi = Math.min(Math.max(roi, 0) / 2, 100);
-  const tenSandou = sandouRitsu;
-  const tenKikan = Math.max(100 - d.kikan * 5, 0);
-  const tenKousuu = Math.max(100 - d.kousuu * 2, 0);
-
-  const score = Math.round(
-    tenRoi * OMOMI.roi + tenSandou * OMOMI.sandou +
-    tenKikan * OMOMI.kikan + tenKousuu * OMOMI.kousuu
-  );
-
-  const seihi = [
-    sandouRitsu === 100 && d.sousuu > 0,
-    roi >= KIJUN.roiTokurei,
-    sandouRitsu < KIJUN.sandouKahansuu,
-    roi < 0,
-    sandouRitsu >= KIJUN.sandouKou && roi >= KIJUN.roiGoukaku && d.kikan <= KIJUN.kikanJougen,
-    score >= KIJUN.scoreGoukaku,
-    true
-  ];
-
-  const jissoku = [
-    `${d.sandou}/${d.sousuu}`,
-    `${roi.toFixed(0)}%`,
-    `${sandouRitsu.toFixed(0)}%`,
-    `${roi.toFixed(0)}%`,
-    `${sandouRitsu.toFixed(0)}/${roi.toFixed(0)}/${d.kikan}`,
-    `${score}`,
-    '—'
-  ];
-
-  const hitIndex = seihi.findIndex(v => v === true);
-  const hit = BUNKI[hitIndex];
-
-  const riyuuList = [
-    '管理者全員の賛同が得られています。',
-    `ROI ${KIJUN.roiTokurei}% を超える高リターンが見込めます。`,
-    '管理者の過半数の賛同が得られていません。',
-    '投資対効果がマイナスです。',
-    '高い賛同率と十分なリターンが見込まれます。',
-    `総合スコアが基準値 ${KIJUN.scoreGoukaku} を上回っています。`,
-    '指標にばらつきがあり、再討議が必要です。'
-  ];
-
-  return {
-    score,
-    kekka: hit.kekka,
-    riyuu: riyuuList[hitIndex],
-    hitNo: hit.no,
-    seihi, jissoku,
-    rieki, roi, sandouRitsu,
-    uchiwake: {
-      roi: Math.round(tenRoi),
-      sandou: Math.round(tenSandou),
-      kikan: Math.round(tenKikan),
-      kousuu: Math.round(tenKousuu)
-    }
-  };
-}
-
-function gameEngine(d) {
-  const roi = d.toushi > 0 ? (d.mikomi - d.toushi) / d.toushi : 0;
-  const sandouRitsu = d.sousuu > 0 ? d.sandou / d.sousuu : 0;
-
-  const jikkouKou = roi * 40 + sandouRitsu * 20 - d.kikan * 0.3;
-  const jikkouAku = -(d.toushi / 200) - (1 - sandouRitsu) * 15 + (d.kikan > 12 ? -10 : 0);
-  const chuushiKou = -(sandouRitsu * 15) - (roi > 0 ? roi * 10 : 0);
-  const chuushiAku = 5 + (1 - sandouRitsu) * 3;
-
-  const kakuritsuKou = Math.min(0.95, Math.max(0.05,
-    (roi > 1 ? 0.35 : roi * 0.35) +
-    sandouRitsu * 0.3 +
-    (d.kikan <= 6 ? 0.15 : d.kikan <= 12 ? 0.08 : 0) +
-    (d.kousuu <= 10 ? 0.1 : d.kousuu <= 30 ? 0.05 : 0)
-  ));
-  const kakuritsuAku = 1 - kakuritsuKou;
-
-  const kitaiJikkou = kakuritsuKou * jikkouKou + kakuritsuAku * jikkouAku;
-  const kitaiChuushi = kakuritsuKou * chuushiKou + kakuritsuAku * chuushiAku;
-
-  const score = Math.round(
-    Math.max(0, Math.min(100, 50 + (kitaiJikkou - kitaiChuushi) * 0.7)) * 10
-  ) / 10;
-
-  let kekka;
-  if (score >= 70) kekka = 'go';
-  else if (score >= 45) kekka = 'hold';
-  else kekka = 'nogo';
-
-  return {
-    score, kekka, kakuritsuKou,
-    gyouretsu: {
-      jikkouKou: Math.round(jikkouKou * 10) / 10,
-      jikkouAku: Math.round(jikkouAku * 10) / 10,
-      chuushiKou: Math.round(chuushiKou * 10) / 10,
-      chuushiAku: Math.round(chuushiAku * 10) / 10
-    },
-    kitaiJikkou: Math.round(kitaiJikkou * 10) / 10,
-    kitaiChuushi: Math.round(kitaiChuushi * 10) / 10
-  };
-}
-
-function sougouHantei(sh, gm) {
-  const score = Math.round(sh.score * 0.55 + gm.score * 0.45);
-
-  if (sh.kekka === gm.kekka) return { score, kekka: sh.kekka };
-
-  const kumi = [sh.kekka, gm.kekka];
-  if (kumi.includes('go') && kumi.includes('hold')) {
-    return { score, kekka: score >= 65 ? 'go' : 'hold' };
-  }
-
-  if (score >= 70) return { score, kekka: 'go' };
-  if (score >= 45) return { score, kekka: 'hold' };
-  return { score, kekka: 'nogo' };
-}
-
+/* 利得行列セル用: 符号に応じた色クラス付きの数値 HTML を返す */
 function suujiHTML(v) {
   return `<span class="${v >= 0 ? 'pos' : 'neg'}">${v >= 0 ? '+' : ''}${v.toFixed(1)}</span>`;
 }
 
+/* デシジョンツリーの描画。発火した行を強調し、評価されなかった行は薄く表示する */
 function treeByouga(sh) {
   const box = document.getElementById('tree-body');
   box.innerHTML = '';
@@ -208,9 +62,11 @@ function treeByouga(sh) {
   });
 }
 
+/* 計算結果を画面全体に反映する */
 function byouga(d, sh, gm, sg) {
   const st = HYOUJI[sg.kekka];
 
+  /* 最終判定 */
   const mark = document.getElementById('v-mark');
   mark.className = `v-mark ${st.bg}`;
   const vt = document.getElementById('v-text');
@@ -228,6 +84,7 @@ function byouga(d, sh, gm, sg) {
   ring.style.strokeDashoffset = 283 - (283 * sg.score) / 100;
   ring.style.stroke = st.hex;
 
+  /* 指標カード(見込み利益・ROI・賛同率) */
   const rk = document.getElementById('m-rieki');
   rk.textContent = (sh.rieki >= 0 ? '+' : '') + sh.rieki.toLocaleString();
   rk.className = `met-v ${sh.rieki >= 0 ? 'pos' : 'neg'}`;
@@ -242,6 +99,7 @@ function byouga(d, sh, gm, sg) {
   document.getElementById('m-sandou-s').textContent = `${d.sandou} / ${d.sousuu} 人`;
   document.getElementById('mr-f').style.strokeDashoffset = 113 - (113 * sh.sandouRitsu) / 100;
 
+  /* 投票ドットと投資/見込みバランスバー */
   const dots = document.getElementById('dots');
   dots.innerHTML = '';
   for (let i = 0; i < d.sousuu; i++) {
@@ -256,6 +114,7 @@ function byouga(d, sh, gm, sg) {
   document.getElementById('bal-out-v').textContent = d.toushi.toLocaleString();
   document.getElementById('bal-in-v').textContent = d.mikomi.toLocaleString();
 
+  /* エンジン01: しきい値スコアリング */
   const shTag = document.getElementById('tag-shikii');
   shTag.textContent = HYOUJI[sh.kekka].moji;
   shTag.className = `tag ${HYOUJI[sh.kekka].tag}`;
@@ -272,6 +131,7 @@ function byouga(d, sh, gm, sg) {
     document.getElementById(`bd-${k}-b`).style.width = uw[k] + '%';
   });
 
+  /* エンジン02: ゲーム理論分析(利得行列と期待値) */
   const gmTag = document.getElementById('tag-game');
   gmTag.textContent = HYOUJI[gm.kekka].moji;
   gmTag.className = `tag ${HYOUJI[gm.kekka].tag}`;
@@ -298,20 +158,23 @@ function byouga(d, sh, gm, sg) {
 
   treeByouga(sh);
 
+  /* シバーフの台詞。入力値の合計を種にして候補から選ぶ(同じ入力なら同じ台詞になる) */
   const kouho = SERIFU[sg.kekka];
   const bubble = document.getElementById('bubble-txt');
   const tsugi = kouho[(d.toushi + d.mikomi + d.kikan + d.kousuu + d.sandou) % kouho.length];
   if (bubble.textContent !== tsugi) bubble.textContent = tsugi;
 }
 
+/* 入力 → 判定 → 描画 の一連の流れ */
 function keisan() {
   const d = yomitori();
-  const sh = shikiiEngine(d);
-  const gm = gameEngine(d);
-  const sg = sougouHantei(sh, gm);
+  const sh = HanteiEngine.shikiiEngine(d);
+  const gm = HanteiEngine.gameEngine(d);
+  const sg = HanteiEngine.sougouHantei(sh, gm);
   byouga(d, sh, gm, sg);
 }
 
+/* ヘッダーの日付とフッターの文書 ID を設定する */
 function shokika() {
   const kyou = new Date();
   const y = kyou.getFullYear();
