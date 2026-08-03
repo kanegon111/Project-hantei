@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>プロジェクト判定ダッシュボード</title>
+  <link rel="stylesheet" href="hantei.css">
+</head>
+
+<body>
+
+  <div class="app">
+
+    <header class="head">
+      <div class="head-l">
+        <span class="head-eyebrow">Project Decision Board</span>
+        <h1>プロジェクト実行可否 判定ダッシュボード</h1>
+      </div>
+      <div class="head-r">
+        <span class="head-date" id="head-date"></span>
+      </div>
+    </header>
+
+    <div class="grid">
+
+      <aside class="col-in">
+        <div class="box box-in">
+          <span class="eyebrow">Input</span>
+
+          <div class="fld">
+            <label for="in-toushi">投資額</label>
+            <div class="fld-b"><input type="number" id="in-toushi" value="500" min="0"><span class="unit">万円</span>
+            </div>
+          </div>
+
+          <div class="fld">
+            <label for="in-mikomi">見込み額</label>
+            <div class="fld-b"><input type="number" id="in-mikomi" value="1200" min="0"><span class="unit">万円</span>
+            </div>
+          </div>
+
+          <div class="fld-pair">
+            <div class="fld">
+              <label for="in-kikan">期間</label>
+              <div class="fld-b"><input type="number" id="in-kikan" value="6" min="0"><span class="unit">ヶ月</span></div>
+            </div>
+            <div class="fld">
+              <label for="in-kousuu">工数</label>
+              <div class="fld-b"><input type="number" id="in-kousuu" value="20" min="0"><span class="unit">人月</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="hr"></div>
+          <span class="eyebrow">Vote</span>
+
+          <div class="fld-pair" style="margin-top:10px">
+            <div class="fld">
+              <label for="in-sousuu">管理者総数</label>
+              <div class="fld-b"><input type="number" id="in-sousuu" value="5" min="0"><span class="unit">人</span></div>
+            </div>
+            <div class="fld">
+              <label for="in-sandou">賛同者数</label>
+              <div class="fld-b"><input type="number" id="in-sandou" value="4" min="0"><span class="unit">人</span></div>
+            </div>
+          </div>
+
+          <div class="dots" id="dots"></div>
+
+          <div class="hr"></div>
+          <span class="eyebrow">Balance</span>
+          <div class="bal">
+            <div class="bal-row">
+              <span class="bal-k">投資</span>
+              <div class="bal-t">
+                <div class="bal-f bal-out" id="bal-out"></div>
+              </div>
+              <span class="bal-v" id="bal-out-v">—</span>
+            </div>
+            <div class="bal-row">
+              <span class="bal-k">見込</span>
+              <div class="bal-t">
+                <div class="bal-f bal-in" id="bal-in"></div>
+              </div>
+              <span class="bal-v" id="bal-in-v">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mascot">
+          <div class="bubble"><span id="bubble-txt">—</span></div>
+          <img src="shibaafu.png" alt="シバーフ" class="mascot-img">
+          <span class="mascot-name">Shibafu</span>
+        </div>
+      </aside>
+
+      <main class="col-out">
+
+        <div class="box verdict" id="verdict">
+          <div class="v-l">
+            <span class="eyebrow">Final Verdict</span>
+            <div class="v-head">
+              <span class="v-mark" id="v-mark"></span>
+              <span class="v-text" id="v-text">—</span>
+            </div>
+            <p class="v-note" id="v-note"></p>
+          </div>
+          <div class="v-ring">
+            <svg viewBox="0 0 108 108">
+              <circle cx="54" cy="54" r="45" class="rg-t" />
+              <circle cx="54" cy="54" r="45" class="rg-f" id="rg-f" />
+            </svg>
+            <div class="rg-c">
+              <span class="rg-n" id="v-score">0</span>
+              <span class="rg-cap">Score</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="mets">
+          <div class="box met">
+            <span class="met-k">見込み利益</span>
+            <span class="met-v" id="m-rieki">—</span>
+            <span class="met-s">万円</span>
+          </div>
+          <div class="box met">
+            <span class="met-k">ROI</span>
+            <span class="met-v" id="m-roi">—</span>
+            <span class="met-s" id="m-roi-s"></span>
+          </div>
+          <div class="box met met-w">
+            <div>
+              <span class="met-k">賛同率</span>
+              <span class="met-v" id="m-sandou">—</span>
+              <span class="met-s" id="m-sandou-s"></span>
+            </div>
+            <svg class="mini-ring" viewBox="0 0 44 44">
+              <circle cx="22" cy="22" r="18" class="mr-t" />
+              <circle cx="22" cy="22" r="18" class="mr-f" id="mr-f" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="engs">
+
+          <div class="box eng">
+            <div class="eng-h">
+              <span class="eng-n">01</span>
+              <div>
+                <h3>しきい値スコアリング</h3>
+                <span class="eng-c">Decision Tree + 加重平均</span>
+              </div>
+              <span class="tag" id="tag-shikii">—</span>
+            </div>
+            <div class="eng-s"><span class="eng-num" id="score-shikii">0</span><span class="eng-den">/100</span></div>
+            <div class="trk">
+              <div class="trk-f" id="bar-shikii"></div>
+            </div>
+            <div class="bd">
+              <div class="bd-r"><span class="bd-k">ROI<em>40</em></span>
+                <div class="bd-t">
+                  <div class="bd-f" id="bd-roi-b"></div>
+                </div><span class="bd-v" id="bd-roi">0</span>
+              </div>
+              <div class="bd-r"><span class="bd-k">賛同率<em>30</em></span>
+                <div class="bd-t">
+                  <div class="bd-f" id="bd-sandou-b"></div>
+                </div><span class="bd-v" id="bd-sandou">0</span>
+              </div>
+              <div class="bd-r"><span class="bd-k">期間<em>15</em></span>
+                <div class="bd-t">
+                  <div class="bd-f" id="bd-kikan-b"></div>
+                </div><span class="bd-v" id="bd-kikan">0</span>
+              </div>
+              <div class="bd-r"><span class="bd-k">工数<em>15</em></span>
+                <div class="bd-t">
+                  <div class="bd-f" id="bd-kousuu-b"></div>
+                </div><span class="bd-v" id="bd-kousuu">0</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="box eng">
+            <div class="eng-h">
+              <span class="eng-n">02</span>
+              <div>
+                <h3>ゲーム理論分析</h3>
+                <span class="eng-c">利得 × 期待値</span>
+              </div>
+              <span class="tag" id="tag-game">—</span>
+            </div>
+            <div class="eng-s"><span class="eng-num" id="score-game">0</span><span class="eng-den">/100</span></div>
+            <div class="trk">
+              <div class="trk-f" id="bar-game"></div>
+            </div>
+            <table class="mx">
+              <thead>
+                <tr>
+                  <th></th>
+                  <th id="col-good">好結果</th>
+                  <th id="col-bad">悪結果</th>
+                  <th class="mx-ev">E[V]</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="mx-n">実行</td>
+                  <td id="mx-jg"></td>
+                  <td id="mx-jb"></td>
+                  <td id="mx-je" class="mx-e"></td>
+                </tr>
+                <tr>
+                  <td class="mx-n">中止</td>
+                  <td id="mx-cg"></td>
+                  <td id="mx-cb"></td>
+                  <td id="mx-ce" class="mx-e"></td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="mx-f" id="mx-foot"></p>
+          </div>
+        </div>
+
+        <div class="box tree">
+          <div class="tree-h">
+            <span class="eyebrow">Decision Tree</span>
+            <span class="tree-legend">上から順に評価し、最初に成立した条件で判定が確定します</span>
+          </div>
+          <div class="tree-body" id="tree-body"></div>
+        </div>
+
+      </main>
+    </div>
+
+    <footer class="foot">
+      <span>しきい値スコアリング 55% + ゲーム理論 45% の加重統合による最終判定</span>
+      <span class="foot-id" id="foot-id"></span>
+    </footer>
+
+  </div>
+
+  <script src="hantei.js"></script>
+</body>
+
+</html>
